@@ -213,8 +213,17 @@ function art(p,proof){const W=Math.round(S.w*p),H=Math.round(S.h*p),c=mk(W,H),x=
  if(S.grad){const g=x.createLinearGradient(0,0,0,H),n=S.grad.length;S.grad.forEach((k,i)=>g.addColorStop(n==1?0:i/(n-1),k));x.fillStyle=g;x.fillRect(0,0,W,H)}
  else if(S.img){const s=S.rec||S.img,iw=s.width,ih=s.height;let kx,ky;if(S.fit==='stretch'){kx=W/iw;ky=H/ih}else{const k=S.fit==='cover'?Math.max(W/iw,H/ih):Math.min(W/iw,H/ih);kx=ky=k}
   const dw=iw*kx*S.zoom,dh=ih*ky*S.zoom,t=proof?mk(W,H):null,y=proof?t.getContext('2d'):x;y.save();y.translate(W/2+S.ox*W,H/2+S.oy*H);if(S.flip)y.scale(-1,1);y.drawImage(s,-dw/2,-dh/2,dw,dh);y.restore();
-  if(proof){const d=y.getImageData(0,0,W,H),q=d.data;for(let i=0;i<q.length;i+=4){const v=(.299*q[i]+.587*q[i+1]+.114*q[i+2])<S.thr?0:255;q[i]=q[i+1]=q[i+2]=v}y.putImageData(d,0,0);x.drawImage(t,0,0)}}
- return c}
+  if(proof){const d=y.getImageData(0,0,W,H),q=d.data,L=new Float32Array(W*H);
+ for(let i=0,j=0;i<q.length;i+=4,j++){const a=q[i+3]/255;L[j]=(.299*q[i]+.587*q[i+1]+.114*q[i+2])*a+255*(1-a)}
+ const t0=Math.max(2,(260-S.thr)*.25),kk=1/60;
+ for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){const j=yy*W+xx,i=j*4;let v=255;
+  if(q[i+3]&&xx>0&&yy>0&&xx<W-1&&yy<H-1){
+   const gx=L[j-W+1]+2*L[j+1]+L[j+W+1]-L[j-W-1]-2*L[j-1]-L[j+W-1],
+         gy=L[j+W-1]+2*L[j+W]+L[j+W+1]-L[j-W-1]-2*L[j-W]-L[j-W+1],
+         e=Math.hypot(gx,gy)/4;
+   v=255-Math.min(1,Math.max(0,(e-t0)*kk))*235}
+  q[i]=q[i+1]=q[i+2]=v}
+ y.putImageData(d,0,0);x.drawImage(t,0,0)}
 function render(p,proof){const a=art(p,proof),W=a.width,H=a.height,e=S.ext*p,eL=S.sides.l?Math.min(e,W):0,eR=S.sides.r?Math.min(e,W):0,eT=S.sides.t?Math.min(e,H):0,eB=S.sides.b?Math.min(e,H):0;
  const TW=Math.round(W+eL+eR),TH=Math.round(H+eT+eB),c=mk(TW,TH),x=c.getContext('2d');x.drawImage(a,eL,eT);
  const cd=(rx,ry,rw,rh,tx,ty,sx,sy,src)=>{if(rw<=0||rh<=0)return;x.save();x.beginPath();x.rect(rx,ry,rw,rh);x.clip();x.translate(tx,ty);x.scale(sx,sy);x.drawImage(src,0,sy<0?0:ty?eT:0);x.restore()};
